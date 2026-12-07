@@ -55,7 +55,7 @@ export function CsvImporter({ userId, accounts, riskPct, onUpdate }: any) {
           return setStatus('No valid PnL rows found. Needs a Profit, PnL, or Net PnL column.')
         }
 
-        const { error } = await supabase.from('trades').insert(rows)
+        const { error } = await supabase.from('trades').insert(rows as any[])
         setImporting(false)
         if (error) setStatus('Error: ' + error.message)
         else {
