@@ -79,7 +79,7 @@ export default function DashboardPage() {
             <p className="text-2xl font-bold text-emerald-400">{profile?.default_risk_pct ?? 0.5}%</p>
           </div>
         </div>
-        <ProUpgradeCard userId={userId} email={profile?.email} tier={profile?.subscription_tier} tradeCount={trades.length} />
+        <ProUpgradeCard userId={userId} email={profile?.email} tier={profile?.subscription_tier} tradeCount={trades.length} stripeCustomerId={profile?.stripe_customer_id} />
         <EquityChart trades={trades} accounts={accounts} />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <AccountManager userId={userId} accounts={accounts} onUpdate={load} />

@@ -2,7 +2,7 @@
 
 A full-stack SaaS analytics platform built for futures and prop-firm traders to quantify auction-market setups (TPO, Volume Profile, CVD), monitor drawdown limits, and eliminate emotional rule-breaking.
 
-**Live Production App:** [https://vercel.app](https://vercel.app)
+**Live Production App:** [https://trading-analytics-one.vercel.app](https://trading-analytics-one.vercel.app)
 
 ## Key Features
 
