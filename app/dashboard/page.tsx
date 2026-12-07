@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { AccountManager, PlaybookManager } from '@/components/WorkspaceManagers'
 import { TradeLogger } from '@/components/TradeLogger'
 import { EquityChart } from '@/components/EquityChart'
+import { CsvImporter } from '@/components/CsvImporter'
 
 
 export default function DashboardPage() {
@@ -71,6 +72,8 @@ export default function DashboardPage() {
         </div>
 
         <TradeLogger userId={userId} accounts={accounts} playbooks={playbooks} trades={trades} riskPct={Number(profile?.default_risk_pct ?? 0.5)} onUpdate={load} />
+        <CsvImporter userId={userId} accounts={accounts} riskPct={Number(profile?.default_risk_pct ?? 0.5)} onUpdate={load} />
+
       </div>
     </div>
   )
