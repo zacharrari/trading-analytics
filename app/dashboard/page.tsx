@@ -12,7 +12,7 @@ import { ProUpgradeCard } from '@/components/ProUpgradeCard'
 
 
 
-
+const supabase = createClient()
 
 export default function DashboardPage() {
   const [userId, setUserId] = useState<string | null>(null)
@@ -21,11 +21,15 @@ export default function DashboardPage() {
   const [playbooks, setPlaybooks] = useState<any[]>([])
   const [trades, setTrades] = useState<any[]>([])
   const router = useRouter()
-  const supabase = createClient()
+  
 
   const load = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return router.push('/login')
+    const { data: { session } } = await supabase.auth.getSession()
+    const user = session?.user
+    if (!user) {
+      window.location.href = '/login'
+      return
+    }
     setUserId(user.id)
 
     if (typeof window !== 'undefined' && window.location.search.includes('upgraded=true')) {
