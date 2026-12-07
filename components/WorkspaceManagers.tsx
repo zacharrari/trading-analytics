@@ -16,10 +16,15 @@ export function AccountManager({
   const [startingBalance, setStartingBalance] = useState('5000')
   const [maxDrawdown, setMaxDrawdown] = useState('250')
   const [drawdownType, setDrawdownType] = useState('eod')
+  const [saving, setSaving] = useState(false)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const supabase = createClient()
 
   const handleAddAccount = async (e: React.FormEvent) => {
     e.preventDefault()
+    setSaving(true)
+    setErrorMsg(null)
+
     const { error } = await supabase.from('accounts').insert({
       user_id: userId,
       name: accName,
@@ -28,7 +33,11 @@ export function AccountManager({
       drawdown_type: drawdownType,
     })
 
-    if (!error) {
+    setSaving(false)
+
+    if (error) {
+      setErrorMsg(error.message)
+    } else {
       setAccName('')
       onUpdate()
     }
@@ -37,6 +46,13 @@ export function AccountManager({
   return (
     <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
       <h2 className="text-lg font-semibold mb-4">1. Trading Accounts</h2>
+
+      {errorMsg && (
+        <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs">
+          Error: {errorMsg}
+        </div>
+      )}
+
       <form onSubmit={handleAddAccount} className="space-y-3 mb-6">
         <input
           type="text"
@@ -82,9 +98,10 @@ export function AccountManager({
         </div>
         <button
           type="submit"
-          className="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-medium rounded-lg text-sm transition"
+          disabled={saving}
+          className="w-full py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-medium rounded-lg text-sm transition"
         >
-          + Add Account
+          {saving ? 'Saving...' : '+ Add Account'}
         </button>
       </form>
 
@@ -126,10 +143,15 @@ export function PlaybookManager({
   const [setupName, setSetupName] = useState('')
   const [marketContext, setMarketContext] = useState('')
   const [entryRules, setEntryRules] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const supabase = createClient()
 
   const handleAddPlaybook = async (e: React.FormEvent) => {
     e.preventDefault()
+    setSaving(true)
+    setErrorMsg(null)
+
     const { error } = await supabase.from('playbooks').insert({
       user_id: userId,
       setup_name: setupName,
@@ -137,7 +159,11 @@ export function PlaybookManager({
       entry_rules: entryRules,
     })
 
-    if (!error) {
+    setSaving(false)
+
+    if (error) {
+      setErrorMsg(error.message)
+    } else {
       setSetupName('')
       setMarketContext('')
       setEntryRules('')
@@ -148,6 +174,13 @@ export function PlaybookManager({
   return (
     <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
       <h2 className="text-lg font-semibold mb-4">2. Playbook Setups</h2>
+
+      {errorMsg && (
+        <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs">
+          Error: {errorMsg}
+        </div>
+      )}
+
       <form onSubmit={handleAddPlaybook} className="space-y-3 mb-6">
         <input
           type="text"
@@ -173,9 +206,10 @@ export function PlaybookManager({
         />
         <button
           type="submit"
-          className="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-medium rounded-lg text-sm transition"
+          disabled={saving}
+          className="w-full py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-medium rounded-lg text-sm transition"
         >
-          + Save Playbook Setup
+          {saving ? 'Saving...' : '+ Save Playbook Setup'}
         </button>
       </form>
 

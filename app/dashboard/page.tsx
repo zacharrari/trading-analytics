@@ -4,121 +4,73 @@ import { useEffect, useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { AccountManager, PlaybookManager } from '@/components/WorkspaceManagers'
+import { TradeLogger } from '@/components/TradeLogger'
+import { EquityChart } from '@/components/EquityChart'
+
 
 export default function DashboardPage() {
   const [userId, setUserId] = useState<string | null>(null)
   const [profile, setProfile] = useState<any>(null)
   const [accounts, setAccounts] = useState<any[]>([])
   const [playbooks, setPlaybooks] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
+  const [trades, setTrades] = useState<any[]>([])
   const router = useRouter()
   const supabase = createClient()
 
-  const loadWorkspace = useCallback(async () => {
+  const load = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-      router.push('/login')
-      return
-    }
-
+    if (!user) return router.push('/login')
     setUserId(user.id)
 
-    let { data: profileData } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', user.id)
-      .single()
-
-    // Auto-heal: create profile row if it doesn't exist yet
-    if (!profileData) {
-      const { data: newProfile } = await supabase
-        .from('profiles')
-        .upsert({ id: user.id, email: user.email || '' })
-        .select()
-        .single()
-      profileData = newProfile
-    }
-
-    const [accountsRes, playbooksRes] = await Promise.all([
+    const [p, a, pb, t] = await Promise.all([
+      supabase.from('profiles').select('*').eq('id', user.id).single(),
       supabase.from('accounts').select('*').order('created_at', { ascending: false }),
       supabase.from('playbooks').select('*').order('created_at', { ascending: false }),
+      supabase.from('trades').select('*').order('created_at', { ascending: false }),
     ])
-
-    setProfile(profileData)
-    setAccounts(accountsRes.data || [])
-    setPlaybooks(playbooksRes.data || [])
-    setLoading(false)
+    setProfile(p.data)
+    setAccounts(a.data || [])
+    setPlaybooks(pb.data || [])
+    setTrades(t.data || [])
   }, [router, supabase])
 
-  useEffect(() => {
-    loadWorkspace()
-  }, [loadWorkspace])
+  useEffect(() => { load() }, [load])
 
-  const handleSignOut = async () => {
-    await supabase.auth.signOut()
-    router.push('/login')
-  }
+  const netPnl = trades.reduce((s, t) => s + Number(t.pnl_net), 0)
+  const wins = trades.filter((t) => Number(t.pnl_net) > 0).length
+  const winRate = trades.length ? ((wins / trades.length) * 100).toFixed(1) : '0.0'
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-zinc-950 text-zinc-400 flex items-center justify-center">
-        Loading workspace...
-      </div>
-    )
-  }
+  if (!userId) return <div className="min-h-screen bg-zinc-950 text-zinc-400 p-8">Loading...</div>
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 p-8">
       <div className="max-w-6xl mx-auto">
-        <header className="flex items-center justify-between border-b border-zinc-800 pb-6 mb-8">
-          <div>
-            <h1 className="text-2xl font-bold">Trading Analytics</h1>
-            <p className="text-sm text-zinc-400">{profile?.email}</p>
-          </div>
-          <div className="flex items-center gap-4">
-            <span className="px-3 py-1 text-xs font-medium uppercase rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              {profile?.subscription_tier || 'free'} Plan
-            </span>
-            <button
-              onClick={handleSignOut}
-              className="px-4 py-2 text-sm bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 rounded-lg transition"
-            >
-              Sign Out
-            </button>
-          </div>
-        </header>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
-          <div className="p-6 bg-zinc-900 border border-zinc-800 rounded-xl">
-            <p className="text-xs text-zinc-400 uppercase">Default Risk Rule</p>
-            <p className="text-2xl font-bold mt-1 text-emerald-400">
-              {profile?.default_risk_pct ?? 0.5}%
-            </p>
-          </div>
-          <div className="p-6 bg-zinc-900 border border-zinc-800 rounded-xl">
-            <p className="text-xs text-zinc-400 uppercase">Active Accounts</p>
-            <p className="text-2xl font-bold mt-1">{accounts.length}</p>
-          </div>
-          <div className="p-6 bg-zinc-900 border border-zinc-800 rounded-xl">
-            <p className="text-xs text-zinc-400 uppercase">Playbook Setups</p>
-            <p className="text-2xl font-bold mt-1">{playbooks.length}</p>
-          </div>
+        <div className="flex justify-between items-center border-b border-zinc-800 pb-6 mb-8">
+          <h1 className="text-2xl font-bold">Trading Analytics — {profile?.email}</h1>
+          <button onClick={() => supabase.auth.signOut().then(() => router.push('/login'))} className="px-4 py-2 text-sm bg-zinc-900 border border-zinc-700 rounded-lg">Sign Out</button>
         </div>
 
-        {userId && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <AccountManager
-              userId={userId}
-              accounts={accounts}
-              onUpdate={loadWorkspace}
-            />
-            <PlaybookManager
-              userId={userId}
-              playbooks={playbooks}
-              onUpdate={loadWorkspace}
-            />
+        <div className="grid grid-cols-3 gap-4 mb-8">
+          <div className="p-5 bg-zinc-900 border border-zinc-800 rounded-xl">
+            <p className="text-xs text-zinc-400 uppercase">Net PnL</p>
+            <p className={netPnl >= 0 ? 'text-2xl font-bold text-emerald-400' : 'text-2xl font-bold text-red-400'}>${netPnl.toFixed(2)}</p>
           </div>
-        )}
+          <div className="p-5 bg-zinc-900 border border-zinc-800 rounded-xl">
+            <p className="text-xs text-zinc-400 uppercase">Win Rate</p>
+            <p className="text-2xl font-bold">{winRate}%</p>
+          </div>
+          <div className="p-5 bg-zinc-900 border border-zinc-800 rounded-xl">
+            <p className="text-xs text-zinc-400 uppercase">Risk Rule</p>
+            <p className="text-2xl font-bold text-emerald-400">{profile?.default_risk_pct ?? 0.5}%</p>
+          </div>
+        </div>
+        <EquityChart trades={trades} accounts={accounts} />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <AccountManager userId={userId} accounts={accounts} onUpdate={load} />
+          <PlaybookManager userId={userId} playbooks={playbooks} onUpdate={load} />
+        </div>
+
+        <TradeLogger userId={userId} accounts={accounts} playbooks={playbooks} trades={trades} riskPct={Number(profile?.default_risk_pct ?? 0.5)} onUpdate={load} />
       </div>
     </div>
   )
