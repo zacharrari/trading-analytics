@@ -8,6 +8,8 @@ import { TradeLogger } from '@/components/TradeLogger'
 import { EquityChart } from '@/components/EquityChart'
 import { CsvImporter } from '@/components/CsvImporter'
 import { EdgeAnalytics } from '@/components/EdgeAnalytics'
+import { ProUpgradeCard } from '@/components/ProUpgradeCard'
+
 
 
 
@@ -24,6 +26,11 @@ export default function DashboardPage() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return router.push('/login')
     setUserId(user.id)
+
+    if (typeof window !== 'undefined' && window.location.search.includes('upgraded=true')) {
+      await supabase.from('profiles').update({ subscription_tier: 'pro' }).eq('id', user.id)
+      window.history.replaceState({}, '', '/dashboard')
+    }
 
     const [p, a, pb, t] = await Promise.all([
       supabase.from('profiles').select('*').eq('id', user.id).single(),
@@ -67,13 +74,14 @@ export default function DashboardPage() {
             <p className="text-2xl font-bold text-emerald-400">{profile?.default_risk_pct ?? 0.5}%</p>
           </div>
         </div>
+        <ProUpgradeCard userId={userId} email={profile?.email} tier={profile?.subscription_tier} tradeCount={trades.length} />
         <EquityChart trades={trades} accounts={accounts} />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <AccountManager userId={userId} accounts={accounts} onUpdate={load} />
           <PlaybookManager userId={userId} playbooks={playbooks} onUpdate={load} />
         </div>
 
-             <TradeLogger userId={userId} accounts={accounts} playbooks={playbooks} trades={trades} riskPct={Number(profile?.default_risk_pct ?? 0.5)} onUpdate={load} />
+            <TradeLogger userId={userId} accounts={accounts} playbooks={playbooks} trades={trades} riskPct={Number(profile?.default_risk_pct ?? 0.5)} tier={profile?.subscription_tier} onUpdate={load} />
              <CsvImporter userId={userId} accounts={accounts} riskPct={Number(profile?.default_risk_pct ?? 0.5)} onUpdate={load} />
              <EdgeAnalytics trades={trades} playbooks={playbooks} />
 

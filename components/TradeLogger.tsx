@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
-export function TradeLogger({ userId, accounts, playbooks, trades, riskPct, onUpdate }: any) {
+export function TradeLogger({ userId, accounts, playbooks, trades, riskPct, tier, onUpdate }: any) {
   const [accountId, setAccountId] = useState('')
   const [playbookId, setPlaybookId] = useState('')
   const [symbol, setSymbol] = useState('MNQ')
@@ -16,6 +16,10 @@ export function TradeLogger({ userId, accounts, playbooks, trades, riskPct, onUp
 
   const handleLogTrade = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (tier !== 'pro' && trades.length >= 50) {
+    return setErrorMsg('Free plan limit (50 trades) reached. Upgrade to Pro ($15/mo) for unlimited trades.')
+    }
+
     const activeAcc = accounts.find((a: any) => a.id === (accountId || accounts[0]?.id))
     if (!activeAcc) return setErrorMsg('Add a Trading Account first.')
 
