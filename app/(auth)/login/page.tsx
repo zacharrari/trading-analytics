@@ -1,4 +1,4 @@
-'use client'
+ï»¿'use client'
 
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
@@ -16,20 +16,15 @@ export default function LoginPage() {
     setLoading(true)
     setError(null)
 
-    try {
-      const { error } = isSignUp
-        ? await supabase.auth.signUp({ email, password })
-        : await supabase.auth.signInWithPassword({ email, password })
+    const { error } = isSignUp
+      ? await supabase.auth.signUp({ email, password })
+      : await supabase.auth.signInWithPassword({ email, password })
 
-      if (error) {
-        setError(error.message)
-        setLoading(false)
-      } else {
-        window.location.href = '/dashboard'
-      }
-    } catch (err: any) {
-      setError(err.message || 'Authentication failed')
+    if (error) {
+      setError(error.message)
       setLoading(false)
+    } else {
+      window.location.href = '/dashboard'
     }
   }
 
@@ -56,7 +51,7 @@ export default function LoginPage() {
           </div>
           <div>
             <label className="block text-xs font-medium text-zinc-400 uppercase mb-1">Password</label>
-            <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm focus:outline-none focus:border-emerald-500" />
+            <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="********" className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm focus:outline-none focus:border-emerald-500" />
           </div>
           <button type="submit" disabled={loading} className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-medium rounded-lg text-sm transition">
             {loading ? 'Processing...' : isSignUp ? 'Create Account' : 'Sign In'}
